@@ -167,9 +167,11 @@ def translate(text, direction_key):
 # ---------------------------------------------------------------------------
 # UI
 #
-# A language bar with a swap control sitting above two text panels, rather than
-# a direction radio: the pair is what you manipulate, so it belongs where you
-# read it.
+# Two panels, each headed by its own language name, with the swap control
+# between them. The pair is what you manipulate, so it sits where you read it,
+# and each name stays with its text when the panels stack on a phone. The
+# Traducir button sits under the text it acts on, so on a phone it comes before
+# the result rather than after it.
 #
 # Everything is targeted by elem_id. Gradio 6 renders elem_classes on Column
 # without emitting the class, and its own layout CSS overrides height on
@@ -186,6 +188,13 @@ PLACEHOLDERS = {
     "Español": "Escribí un texto en español",
 }
 
+RESULT_PLACEHOLDER = "La traducción aparece acá"
+
+DISCLAIMER = (
+    "Traducción automática experimental. Puede tener errores, así que no la "
+    "uses como traducción de referencia."
+)
+
 #: Cloud Run stops the server when nobody uses it, so a visit can start with no
 #: model in memory, and each direction has its own model to download and load.
 WAIT_NOTE = (
@@ -199,6 +208,28 @@ LOADING_MESSAGE = "Cargando el modelo. La primera vez puede tardar uno o dos min
 #: Runs in the browser, so typing doesn't send the server a request per keystroke.
 COUNT_CHARS_JS = "(text) => `${[...(text ?? '')].length} caracteres`"
 
+#: Runs in the browser. The Textbox copy button doesn't render with
+#: container=False, so the result gets its own.
+COPY_JS = """(text) => {
+  if (!text) return;
+  navigator.clipboard.writeText(text);
+  const b = document.querySelector("#copy-btn");
+  b.textContent = "Copiado";
+  setTimeout(() => { b.textContent = "Copiar"; }, 1500);
+}"""
+
+#: Ctrl+Enter (Cmd+Enter on a Mac) in the source panel translates.
+SHORTCUT_JS = """
+<script>
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && e.target.closest("#src-box")) {
+    e.preventDefault();
+    document.querySelector("#go-btn")?.click();
+  }
+});
+</script>
+"""
+
 THEME = gr.themes.Soft(
     primary_hue="emerald",
     neutral_hue="slate",
@@ -207,35 +238,63 @@ THEME = gr.themes.Soft(
 )
 
 CSS = """
-#app-wrap { max-width: 1040px; margin: 0 auto; }
-#title h2 { margin-bottom: 2px !important; }
+#app-wrap { max-width: 1040px; margin: 0 auto; gap: 0 !important; }
+
+#title h1 {
+    font-size: 1.6rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.01em;
+    margin: 4px 0 6px !important;
+}
+#title, #title > div { padding: 0 !important; }
+#title h1 span.beta {
+    display: inline-block; vertical-align: 0.25em; margin-left: 8px;
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--primary-700);
+    background: var(--primary-50);
+    border: 1px solid var(--primary-200);
+    border-radius: 999px;
+    padding: 2px 9px;
+}
 #subtitle p {
     color: var(--body-text-color-subdued) !important;
-    font-size: 0.9rem !important;
-    margin-top: 0 !important;
+    font-size: 0.92rem !important;
+    line-height: 1.5 !important;
+    max-width: 68ch;
+    margin: 0 0 22px !important;
 }
-#lang-bar { margin-bottom: 6px; align-items: center !important; }
+
 #src-lang p, #tgt-lang p {
     font-weight: 600 !important;
     font-size: 1.05rem !important;
-    margin: 0 0 0 18px !important;
+    min-height: 44px;
+    display: flex; align-items: center;
+    margin: 0 0 2px 4px !important;
 }
+#swap-col { align-items: center !important; }
 #swap-btn {
     border-radius: 999px !important;
     min-width: 44px !important;
     max-width: 44px !important;
-    max-height: 44px !important;
+    height: 44px !important;
     font-size: 1.15rem !important;
     padding: 0 !important;
     line-height: 1 !important;
-    margin: 0 auto !important;
+    flex-grow: 0 !important;
 }
+
 #src-box, #tgt-box {
     border: 1px solid var(--border-color-primary) !important;
     border-radius: 16px !important;
     background: var(--background-fill-primary) !important;
-    padding: 10px 18px 14px !important;
-    min-height: 210px;
+    padding: 14px 18px !important;
+    min-height: 220px;
+    transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+#src-box:focus-within {
+    border-color: var(--primary-400) !important;
+    box-shadow: 0 0 0 3px var(--primary-100) !important;
 }
 #tgt-box { background: var(--background-fill-secondary) !important; }
 #src-box textarea, #tgt-box textarea {
@@ -248,14 +307,34 @@ CSS = """
     padding: 0 !important;
     resize: none !important;
 }
+
+#src-actions { align-items: center !important; margin-top: 10px; flex-wrap: nowrap !important; }
 #counter p {
-    font-size: 0.78rem !important;
+    font-size: 0.8rem !important;
     color: var(--body-text-color-subdued) !important;
-    text-align: right !important;
-    margin: 6px 4px 0 0 !important;
+    margin: 0 0 0 6px !important;
 }
-#go-btn { margin-top: 16px; }
+#tgt-actions { justify-content: flex-end !important; margin-top: 10px; }
+#copy-btn { flex-grow: 0 !important; min-width: 96px !important; }
+#go-btn { min-width: 140px !important; flex-grow: 0 !important; margin-left: auto; }
+
+#wait-note p {
+    font-size: 0.82rem !important;
+    color: var(--body-text-color-subdued) !important;
+    max-width: 68ch;
+    margin: 26px 0 0 !important;
+}
 footer { display: none !important; }
+
+/* On a phone the three columns stack: source, then the swap control on its
+   own line turned to point up and down, then the result. */
+@media (max-width: 720px) {
+    #title h1 { font-size: 1.35rem !important; }
+    #swap-col { min-width: 100% !important; margin: 4px 0 -6px; }
+    #swap-btn { transform: rotate(90deg); }
+    #src-box, #tgt-box { min-height: 150px; }
+    #go-btn { flex-grow: 1 !important; }
+}
 """
 
 
@@ -285,7 +364,7 @@ def swap(direction, src_text, tgt_text):
 _src0, _tgt0 = LANG_LABELS[DEFAULT_DIRECTION]
 
 with gr.Blocks(
-    title="Traductor Qom - Español (beta)", analytics_enabled=False
+    title="Traductor qom - español (beta)", analytics_enabled=False
 ) as demo:
     # The direction lives in a hidden textbox. A gr.State would make Gradio keep
     # a heartbeat connection open for every open tab, and on Cloud Run an open
@@ -293,24 +372,15 @@ with gr.Blocks(
     direction = gr.Textbox(DEFAULT_DIRECTION, visible=False)
 
     with gr.Column(elem_id="app-wrap"):
-        gr.Markdown("## Traductor Qom – Español", elem_id="title")
-        gr.Markdown(
-            "Versión de prueba. Traducción automática experimental: los resultados "
-            "pueden contener errores y no deben usarse como traducción de referencia."
-            "\n\n" + WAIT_NOTE,
-            elem_id="subtitle",
+        gr.HTML(
+            '<h1>Traductor qom – español <span class="beta">beta</span></h1>',
+            elem_id="title",
         )
+        gr.Markdown(DISCLAIMER, elem_id="subtitle")
 
-        with gr.Row(elem_id="lang-bar"):
+        with gr.Row(elem_id="panels"):
             with gr.Column(scale=10, min_width=200):
                 src_label = gr.Markdown(_src0, elem_id="src-lang")
-            with gr.Column(scale=1, min_width=64):
-                swap_btn = gr.Button("⇄", elem_id="swap-btn", variant="secondary")
-            with gr.Column(scale=10, min_width=200):
-                tgt_label = gr.Markdown(_tgt0, elem_id="tgt-lang")
-
-        with gr.Row():
-            with gr.Column(scale=10, min_width=200):
                 src = gr.Textbox(
                     lines=8,
                     max_lines=8,
@@ -319,22 +389,35 @@ with gr.Blocks(
                     placeholder=PLACEHOLDERS[_src0],
                     elem_id="src-box",
                 )
-                counter = gr.Markdown("0 caracteres", elem_id="counter")
-            with gr.Column(scale=1, min_width=64):
-                gr.HTML("")
+                with gr.Row(elem_id="src-actions"):
+                    counter = gr.Markdown("0 caracteres", elem_id="counter")
+                    btn = gr.Button(
+                        "Traducir", variant="primary", elem_id="go-btn",
+                        scale=0, min_width=140,
+                    )
+            with gr.Column(scale=1, min_width=64, elem_id="swap-col"):
+                swap_btn = gr.Button("⇄", elem_id="swap-btn", variant="secondary")
             with gr.Column(scale=10, min_width=200):
+                tgt_label = gr.Markdown(_tgt0, elem_id="tgt-lang")
                 tgt = gr.Textbox(
                     lines=8,
                     max_lines=8,
                     show_label=False,
                     container=False,
                     interactive=False,
+                    placeholder=RESULT_PLACEHOLDER,
                     elem_id="tgt-box",
                 )
+                with gr.Row(elem_id="tgt-actions"):
+                    copy_btn = gr.Button(
+                        "Copiar", variant="secondary",
+                        elem_id="copy-btn", scale=0, min_width=96,
+                    )
 
-        btn = gr.Button("Traducir", variant="primary", elem_id="go-btn")
+        gr.Markdown(WAIT_NOTE, elem_id="wait-note")
 
     src.change(None, inputs=src, outputs=counter, js=COUNT_CHARS_JS)
+    copy_btn.click(None, inputs=tgt, js=COPY_JS)
     swap_btn.click(
         swap,
         inputs=[direction, src, tgt],
@@ -358,5 +441,5 @@ if __name__ == "__main__":
         print(f"Preloading {DEFAULT_DIRECTION} ...", flush=True)
         _load(DEFAULT_DIRECTION)
         print("Ready.", flush=True)
-    # Gradio 6 takes theme and css at launch(), not on Blocks().
-    demo.launch(theme=THEME, css=CSS)
+    # Gradio 6 takes theme, css and head at launch(), not on Blocks().
+    demo.launch(theme=THEME, css=CSS, head=SHORTCUT_JS)
