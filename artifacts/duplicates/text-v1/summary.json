@@ -7,12 +7,12 @@
     },
     {
       "name": "corpus_ciudad_universitaria.csv",
-      "sha256": "a9d2abecdd4dbd4360cd1ae57af4d001e0fa73e398982abf4efe3c81e954189e",
-      "rows": 536,
+      "sha256": "3f6993d95ae69d1890cbf08182ebaa553db228008e1949c62e01a2031f680338",
+      "rows": 532,
       "dropped_empty": 6
     }
   ],
-  "rows": 33853,
+  "rows": 33849,
   "method": {
     "words": "word_tokens(normalize_text(text).casefold())",
     "similarity": "textdistance.Jaccard(qval=1, as_set=False): bag of words, multiplicities kept",
@@ -30,22 +30,22 @@
   },
   "exact": {
     "qom": {
-      "blocks": 76,
-      "rows": 189,
-      "cross_source_blocks": 1,
-      "cross_group_blocks": 40
+      "blocks": 77,
+      "rows": 193,
+      "cross_source_blocks": 3,
+      "cross_group_blocks": 42
     },
     "es": {
-      "blocks": 385,
-      "rows": 809,
-      "cross_source_blocks": 8,
-      "cross_group_blocks": 326
+      "blocks": 388,
+      "rows": 816,
+      "cross_source_blocks": 10,
+      "cross_group_blocks": 329
     },
     "pair": {
-      "blocks": 25,
-      "rows": 53,
-      "cross_source_blocks": 0,
-      "cross_group_blocks": 0
+      "blocks": 27,
+      "rows": 57,
+      "cross_source_blocks": 2,
+      "cross_group_blocks": 2
     }
   },
   "exact_by_source": {
@@ -54,178 +54,181 @@
       "Educación Sanitaria Intercultural": 4,
       "El Principito": 21,
       "La Biblia": 100,
-      "Materiales del Taller de Lengua y Cultura Toba": 7
+      "Materiales del Taller de Lengua y Cultura Toba": 7,
+      "corpus_ciudad_universitaria": 4
     },
     "es": {
       "Arte verbal qom": 43,
       "Educación Sanitaria Intercultural": 2,
-      "El Principito": 2,
+      "El Principito": 4,
       "La Biblia": 752,
-      "Materiales del Taller de Lengua y Cultura Toba": 10
+      "Materiales del Taller de Lengua y Cultura Toba": 10,
+      "corpus_ciudad_universitaria": 5
     },
     "pair": {
       "Arte verbal qom": 14,
       "Educación Sanitaria Intercultural": 2,
-      "El Principito": 2,
+      "El Principito": 4,
       "La Biblia": 33,
-      "Materiales del Taller de Lengua y Cultura Toba": 2
+      "Materiales del Taller de Lengua y Cultura Toba": 2,
+      "corpus_ciudad_universitaria": 2
     }
   },
   "copied": {
     "rows": {
-      "0.60": 55,
-      "0.70": 41,
-      "0.80": 40,
-      "0.85": 37,
-      "0.90": 34,
-      "1.00": 33
+      "0.60": 57,
+      "0.70": 44,
+      "0.80": 41,
+      "0.85": 39,
+      "0.90": 36,
+      "1.00": 35
     },
     "rows_by_source": {
       "0.60": {
         "Arte verbal qom": 20,
         "La Biblia": 28,
-        "corpus_ciudad_universitaria": 7
+        "corpus_ciudad_universitaria": 9
       },
       "0.70": {
         "Arte verbal qom": 16,
         "La Biblia": 19,
-        "corpus_ciudad_universitaria": 6
+        "corpus_ciudad_universitaria": 9
       },
       "0.80": {
         "Arte verbal qom": 16,
         "La Biblia": 19,
-        "corpus_ciudad_universitaria": 5
+        "corpus_ciudad_universitaria": 6
       },
       "0.85": {
         "Arte verbal qom": 15,
         "La Biblia": 19,
-        "corpus_ciudad_universitaria": 3
+        "corpus_ciudad_universitaria": 5
       },
       "0.90": {
         "Arte verbal qom": 14,
         "La Biblia": 19,
-        "corpus_ciudad_universitaria": 1
+        "corpus_ciudad_universitaria": 3
       },
       "1.00": {
         "Arte verbal qom": 13,
         "La Biblia": 19,
-        "corpus_ciudad_universitaria": 1
+        "corpus_ciudad_universitaria": 3
       }
     }
   },
   "near": {
     "qom": {
       "0.60": {
-        "pairs": 3859,
-        "rows": 2059,
-        "cross_group_pairs": 2421,
-        "cross_group_rows": 1315
+        "pairs": 3864,
+        "rows": 2066,
+        "cross_group_pairs": 2426,
+        "cross_group_rows": 1324
       },
       "0.70": {
-        "pairs": 1663,
-        "rows": 1051,
-        "cross_group_pairs": 1070,
-        "cross_group_rows": 629
+        "pairs": 1667,
+        "rows": 1056,
+        "cross_group_pairs": 1074,
+        "cross_group_rows": 636
       },
       "0.80": {
-        "pairs": 799,
-        "rows": 574,
-        "cross_group_pairs": 501,
-        "cross_group_rows": 323
+        "pairs": 802,
+        "rows": 577,
+        "cross_group_pairs": 504,
+        "cross_group_rows": 328
       },
       "0.85": {
-        "pairs": 578,
-        "rows": 399,
-        "cross_group_pairs": 375,
-        "cross_group_rows": 218
+        "pairs": 581,
+        "rows": 402,
+        "cross_group_pairs": 378,
+        "cross_group_rows": 223
       },
       "0.90": {
-        "pairs": 346,
-        "rows": 305,
-        "cross_group_pairs": 213,
-        "cross_group_rows": 170
+        "pairs": 349,
+        "rows": 308,
+        "cross_group_pairs": 216,
+        "cross_group_rows": 175
       },
       "1.00": {
-        "pairs": 245,
-        "rows": 190,
-        "cross_group_pairs": 178,
-        "cross_group_rows": 116
+        "pairs": 248,
+        "rows": 193,
+        "cross_group_pairs": 181,
+        "cross_group_rows": 121
       }
     },
     "es": {
       "0.60": {
-        "pairs": 3803,
-        "rows": 3351,
-        "cross_group_pairs": 2836,
-        "cross_group_rows": 2641
+        "pairs": 3812,
+        "rows": 3366,
+        "cross_group_pairs": 2845,
+        "cross_group_rows": 2656
       },
       "0.70": {
-        "pairs": 2189,
-        "rows": 2347,
-        "cross_group_pairs": 1731,
-        "cross_group_rows": 1927
+        "pairs": 2196,
+        "rows": 2358,
+        "cross_group_pairs": 1738,
+        "cross_group_rows": 1938
       },
       "0.80": {
-        "pairs": 1393,
-        "rows": 1702,
-        "cross_group_pairs": 1132,
-        "cross_group_rows": 1429
+        "pairs": 1399,
+        "rows": 1711,
+        "cross_group_pairs": 1138,
+        "cross_group_rows": 1438
       },
       "0.85": {
-        "pairs": 1026,
-        "rows": 1364,
-        "cross_group_pairs": 843,
-        "cross_group_rows": 1172
+        "pairs": 1031,
+        "rows": 1371,
+        "cross_group_pairs": 848,
+        "cross_group_rows": 1179
       },
       "0.90": {
-        "pairs": 815,
-        "rows": 1092,
-        "cross_group_pairs": 671,
-        "cross_group_rows": 939
+        "pairs": 820,
+        "rows": 1099,
+        "cross_group_pairs": 676,
+        "cross_group_rows": 946
       },
       "1.00": {
-        "pairs": 568,
-        "rows": 821,
-        "cross_group_pairs": 451,
-        "cross_group_rows": 692
+        "pairs": 573,
+        "rows": 828,
+        "cross_group_pairs": 456,
+        "cross_group_rows": 699
       }
     },
     "either": {
       "0.60": {
-        "pairs": 5907,
-        "rows": 3996,
-        "cross_group_pairs": 4147,
-        "cross_group_rows": 3060
+        "pairs": 5919,
+        "rows": 4010,
+        "cross_group_pairs": 4159,
+        "cross_group_rows": 3076
       },
       "0.70": {
-        "pairs": 3023,
-        "rows": 2704,
-        "cross_group_pairs": 2255,
-        "cross_group_rows": 2123
+        "pairs": 3033,
+        "rows": 2715,
+        "cross_group_pairs": 2265,
+        "cross_group_rows": 2136
       },
       "0.80": {
-        "pairs": 1896,
-        "rows": 1971,
-        "cross_group_pairs": 1452,
-        "cross_group_rows": 1573
+        "pairs": 1904,
+        "rows": 1980,
+        "cross_group_pairs": 1460,
+        "cross_group_rows": 1584
       },
       "0.85": {
-        "pairs": 1452,
-        "rows": 1574,
-        "cross_group_pairs": 1141,
-        "cross_group_rows": 1290
+        "pairs": 1459,
+        "rows": 1581,
+        "cross_group_pairs": 1148,
+        "cross_group_rows": 1299
       },
       "0.90": {
-        "pairs": 1076,
-        "rows": 1261,
-        "cross_group_pairs": 857,
-        "cross_group_rows": 1051
+        "pairs": 1083,
+        "rows": 1268,
+        "cross_group_pairs": 864,
+        "cross_group_rows": 1060
       },
       "1.00": {
-        "pairs": 772,
-        "rows": 943,
-        "cross_group_pairs": 622,
-        "cross_group_rows": 784
+        "pairs": 779,
+        "rows": 950,
+        "cross_group_pairs": 629,
+        "cross_group_rows": 793
       }
     }
   },
@@ -234,54 +237,65 @@
       "Arte verbal qom | Arte verbal qom": 286,
       "Arte verbal qom | La Biblia": 4,
       "Arte verbal qom | Materiales del Taller de Lengua y Cultura Toba": 25,
+      "Arte verbal qom | corpus_ciudad_universitaria": 1,
       "Educación Sanitaria Intercultural | Educación Sanitaria Intercultural": 10,
       "Educación Sanitaria Intercultural | El Principito": 1,
       "El Principito | El Principito": 77,
+      "El Principito | corpus_ciudad_universitaria": 4,
       "La Biblia | La Biblia": 5473,
       "Materiales del Taller de Lengua y Cultura Toba | Materiales del Taller de Lengua y Cultura Toba": 26,
-      "corpus_ciudad_universitaria | corpus_ciudad_universitaria": 5
+      "corpus_ciudad_universitaria | corpus_ciudad_universitaria": 12
     },
     "0.70": {
       "Arte verbal qom | Arte verbal qom": 125,
       "Arte verbal qom | Materiales del Taller de Lengua y Cultura Toba": 16,
+      "Arte verbal qom | corpus_ciudad_universitaria": 1,
       "Educación Sanitaria Intercultural | Educación Sanitaria Intercultural": 3,
       "El Principito | El Principito": 34,
+      "El Principito | corpus_ciudad_universitaria": 4,
       "La Biblia | La Biblia": 2835,
       "Materiales del Taller de Lengua y Cultura Toba | Materiales del Taller de Lengua y Cultura Toba": 8,
-      "corpus_ciudad_universitaria | corpus_ciudad_universitaria": 2
+      "corpus_ciudad_universitaria | corpus_ciudad_universitaria": 7
     },
     "0.80": {
       "Arte verbal qom | Arte verbal qom": 69,
       "Arte verbal qom | Materiales del Taller de Lengua y Cultura Toba": 9,
       "Educación Sanitaria Intercultural | Educación Sanitaria Intercultural": 3,
       "El Principito | El Principito": 29,
+      "El Principito | corpus_ciudad_universitaria": 4,
       "La Biblia | La Biblia": 1783,
       "Materiales del Taller de Lengua y Cultura Toba | Materiales del Taller de Lengua y Cultura Toba": 2,
-      "corpus_ciudad_universitaria | corpus_ciudad_universitaria": 1
+      "corpus_ciudad_universitaria | corpus_ciudad_universitaria": 5
     },
     "0.85": {
       "Arte verbal qom | Arte verbal qom": 59,
       "Arte verbal qom | Materiales del Taller de Lengua y Cultura Toba": 9,
       "Educación Sanitaria Intercultural | Educación Sanitaria Intercultural": 2,
       "El Principito | El Principito": 19,
+      "El Principito | corpus_ciudad_universitaria": 4,
       "La Biblia | La Biblia": 1361,
-      "Materiales del Taller de Lengua y Cultura Toba | Materiales del Taller de Lengua y Cultura Toba": 2
+      "Materiales del Taller de Lengua y Cultura Toba | Materiales del Taller de Lengua y Cultura Toba": 2,
+      "corpus_ciudad_universitaria | corpus_ciudad_universitaria": 3
     },
     "0.90": {
       "Arte verbal qom | Arte verbal qom": 57,
       "Arte verbal qom | Materiales del Taller de Lengua y Cultura Toba": 9,
       "Educación Sanitaria Intercultural | Educación Sanitaria Intercultural": 2,
       "El Principito | El Principito": 19,
+      "El Principito | corpus_ciudad_universitaria": 4,
       "La Biblia | La Biblia": 988,
-      "Materiales del Taller de Lengua y Cultura Toba | Materiales del Taller de Lengua y Cultura Toba": 1
+      "Materiales del Taller de Lengua y Cultura Toba | Materiales del Taller de Lengua y Cultura Toba": 1,
+      "corpus_ciudad_universitaria | corpus_ciudad_universitaria": 3
     },
     "1.00": {
       "Arte verbal qom | Arte verbal qom": 54,
       "Arte verbal qom | Materiales del Taller de Lengua y Cultura Toba": 9,
       "Educación Sanitaria Intercultural | Educación Sanitaria Intercultural": 2,
       "El Principito | El Principito": 19,
+      "El Principito | corpus_ciudad_universitaria": 4,
       "La Biblia | La Biblia": 687,
-      "Materiales del Taller de Lengua y Cultura Toba | Materiales del Taller de Lengua y Cultura Toba": 1
+      "Materiales del Taller de Lengua y Cultura Toba | Materiales del Taller de Lengua y Cultura Toba": 1,
+      "corpus_ciudad_universitaria | corpus_ciudad_universitaria": 3
     }
   }
 }

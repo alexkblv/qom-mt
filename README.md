@@ -151,8 +151,10 @@ for training and the duplicate check, and one row per audio part with its lines 
 into a Qom paragraph and a Spanish one, the input for aligning text and audio. Both carry
 a `revisión` column of notes for the linguists. The text is copied as it is: missing
 translations, merged lines, lines that don't read as Qom and encoding problems are
-reported, never fixed. The documents name their speakers, so they and the tables stay
-outside the repository (`QOMLAQ_SPEECH_DIR`, default `corpus-speech/`).
+reported, never fixed. Audio parts the speakers asked not to be used are listed in
+`excluded_audio.json` next to the documents and left out of every table. The documents
+name their speakers, so they, that list and the tables stay outside the repository
+(`QOMLAQ_SPEECH_DIR`, default `corpus-speech/`).
 
 ### Splits
 

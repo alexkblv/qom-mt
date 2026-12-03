@@ -30,7 +30,9 @@ Decoding failures (U+FFFD, mojibake) are.
 The documents hold transcriptions from named speakers and are not published, so they stay
 in :func:`qomlaq.paths.speech_dir`, which git ignores. Each speaker's name is read from
 the file name, and review notes about a speaker (``speaker_notes.json`` next to the
-documents, ``{speaker: note}``) are read from there too.
+documents, ``{speaker: note}``) are read from there too. So is the list of audio parts the
+speakers asked not to be used (``excluded_audio.json``, ``{audio file name: reason}``):
+those parts are left out of every table, with no rows and no review notes.
 
 Run:  python -m qomlaq.speech [--speech-dir DIR]
 """
@@ -56,6 +58,7 @@ from . import paths
 SOURCE_SUBDIR = "ciudad-universitaria"
 DOCUMENT_RE = re.compile(r"^Transcripci[óo]n y traducci[óo]n audios (.+) Ciudad Universitaria\.docx$")
 SPEAKER_NOTES = "speaker_notes.json"
+EXCLUDED_AUDIO = "excluded_audio.json"
 
 LOCATION = "ciudad universitaria"          # as spelled in Viviana's sheet
 
@@ -104,6 +107,21 @@ def find_documents(source_dir: Path) -> list[tuple[Path, str]]:
 def read_speaker_notes(source_dir: Path) -> dict[str, str]:
     path = source_dir / SPEAKER_NOTES
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def read_excluded_audio(source_dir: Path) -> dict[str, str]:
+    """Audio parts to leave out, {file name: reason}, each name ending in ".wav"."""
+    path = source_dir / EXCLUDED_AUDIO
+    if not path.exists():
+        return {}
+    excluded = json.loads(path.read_text(encoding="utf-8"))
+    out = {}
+    for name, reason in excluded.items():
+        canonical = audio_name(name)
+        if canonical is None:
+            sys.exit("%s: %r is not an audio file name" % (path, name))
+        out[canonical] = reason
+    return out
 
 
 def read_paragraphs(path):
@@ -379,6 +397,8 @@ def extract(speech_dir: Path) -> None:
 
     documents = find_documents(source_dir)
     speaker_notes = read_speaker_notes(source_dir)
+    excluded = read_excluded_audio(source_dir)
+    excluded_found = set()
 
     all_rows, flags, summary_parts = [], [], []
     seen_audio = {}
@@ -386,6 +406,8 @@ def extract(speech_dir: Path) -> None:
 
     for path, speaker in documents:
         parts, notes = split_into_parts(read_paragraphs(path))
+        excluded_found.update(p["audio"] for p in parts if p["audio"] in excluded)
+        parts = [p for p in parts if p["audio"] not in excluded]
 
         if speaker in speaker_notes:
             flags.append({
@@ -432,6 +454,11 @@ def extract(speech_dir: Path) -> None:
                 running += 1
 
             summary_parts.append({"speaker": speaker, "audio": part["audio"], "rows": len(rows)})
+
+    missing = sorted(set(excluded) - excluded_found)
+    if missing:
+        sys.exit("%s lists audio parts that no document has: %s. Fix the names before "
+                 "writing any table." % (EXCLUDED_AUDIO, ", ".join(missing)))
 
     df = pd.DataFrame(all_rows, columns=COLUMNS[:-1])
 
@@ -515,7 +542,7 @@ def extract(speech_dir: Path) -> None:
     by_audio.to_csv(out_per_audio, index=False, encoding="utf-8", quoting=csv.QUOTE_MINIMAL)
     flags_df.to_csv(out_flags, index=False, encoding="utf-8", quoting=csv.QUOTE_MINIMAL)
 
-    report(df, by_audio, flags_df, summary_parts)
+    report(df, by_audio, flags_df, summary_parts, len(excluded))
     roundtrip_check(df, out_corpus, COLUMNS)
     roundtrip_check(by_audio, out_per_audio, PER_AUDIO_COLUMNS)
 
@@ -525,12 +552,13 @@ def extract(speech_dir: Path) -> None:
 # --------------------------------------------------------------------------
 
 
-def report(df, by_audio, flags_df, summary_parts):
+def report(df, by_audio, flags_df, summary_parts, n_excluded=0):
     print("=" * 78)
     print("CIUDAD UNIVERSITARIA - parallel corpus summary")
     print("=" * 78)
     print("Line pairs (rows):  %d" % len(df))
     print("Audio parts (rows): %d" % len(by_audio))
+    print("Audio parts left out (%s): %d" % (EXCLUDED_AUDIO, n_excluded))
     print()
     print("Rows per speaker")
     print("-" * 78)
