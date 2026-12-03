@@ -168,16 +168,16 @@ def test_read_table_uses_the_speech_schema_and_drops_rows_missing_a_side(tmp_pat
         {
             "index": [1, 2, 3],
             "location": ["ciudad universitaria"] * 3,
-            "speaker": ["Felipe Ceron"] * 3,
+            "speaker": ["Pedro Prueba"] * 3,
             "audio": ["audio 1"] * 3,
-            "qom": ["La’ enauac  na", "", "mashe qomi’"],
-            "español": ["Hola a todos", "sin qom", "que nos conoce"],
+            "qom": ["nache’ qataq  huo’o", "", "mashe qomi’"],
+            "español": ["entonces fue así", "sin qom", "que nos conoce"],
             "revisión": ["", "", ""],
         }
     ).to_csv(path, index=False)
     table, info = read_table(path)
-    assert table["source_ref"].tolist() == ["Felipe Ceron audio 1 1", "Felipe Ceron audio 1 3"]
-    assert table["qom"].tolist() == ["La' enauac na", "mashe qomi'"], "ingestion's normalization"
+    assert table["source_ref"].tolist() == ["Pedro Prueba audio 1 1", "Pedro Prueba audio 1 3"]
+    assert table["qom"].tolist() == ["nache' qataq huo'o", "mashe qomi'"], "ingestion's normalization"
     assert table["source_doc"].eq("corpus_x").all()
     assert table["group_id"].isna().all()
     assert table["row_id"].is_unique
