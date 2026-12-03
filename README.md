@@ -218,5 +218,15 @@ published.
 
 ## Acknowledgments
 
-Corpus construction involved collaboration with linguists Paola Cúneo and Temis Tacconi.
-Parallelization of *La Biblia* and *El Principito* was led by Pablo Laciana (UBA).
+The project was conceived and led by Viviana Cotik, who coordinated its technical and
+research aspects, in close collaboration with Paola Cúneo, whose knowledge of the language
+and cultural context, as well as her contribution of source materials, were essential to
+the project. Project design and development were discussed during regular project
+meetings. Most of the corpus consisted of pre-existing parallel texts, which were
+preprocessed by Aleksei Korablev. Aleksei also developed the corpus processing pipeline and
+implemented the web-based translation tool. Paola Cúneo and Temis Tacconi contributed to
+the review of the corpus. Pablo Laciana carried out the parallelization of *La Biblia* and
+*El Principito*.
+
+This work is part of the project *Corpus Lengua y Cultura Qom* at the Universidad de Buenos
+Aires, within Lacuna Fund's NLP 2024 call.
