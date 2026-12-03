@@ -190,18 +190,44 @@ PLACEHOLDERS = {
 
 RESULT_PLACEHOLDER = "La traducción aparece acá"
 
+DIRECTIONS_NOTE = (
+    "Traduce en las dos direcciones: de qom a español y de español a qom. "
+    "Para cambiar de dirección, usá el botón ⇄."
+)
+
 DISCLAIMER = (
-    "Traducción automática experimental. Puede tener errores, así que no la "
-    "uses como traducción de referencia."
+    "Esta traducción es automática y experimental. Puede contener errores y no "
+    "debe considerarse una traducción de referencia."
 )
 
 #: Cloud Run stops the server when nobody uses it, so a visit can start with no
 #: model in memory, and each direction has its own model to download and load.
 WAIT_NOTE = (
-    "El servidor se apaga cuando nadie lo usa, así que la primera traducción "
-    "puede tardar uno o dos minutos. Lo mismo pasa la primera vez que cambiás "
-    "de dirección. Después tarda unos segundos."
+    "El servidor se apaga automáticamente cuando no está en uso, por lo que la "
+    "primera traducción puede demorar entre uno y dos minutos. Esto también puede "
+    "ocurrir la primera vez que se cambia la dirección de traducción. Una vez "
+    "iniciado el servicio, las traducciones siguientes demoran solo unos segundos."
 )
+
+PAPER_URL = "https://aclanthology.org/2026.americasnlp-6.17/"
+CODE_URL = "https://github.com/alexkblv/qom-mt"
+
+#: Links open in a new tab, so the translation in progress stays on the page.
+ABOUT_HTML = f"""
+<div class="about">
+  <p class="about-links">
+    <a href="{PAPER_URL}" target="_blank" rel="noopener">Artículo</a> ·
+    <a href="{CODE_URL}" target="_blank" rel="noopener">Código del traductor</a> ·
+    <span>Datos: se van a publicar en Zenodo</span>
+  </p>
+  <p>Si usás el traductor en un trabajo académico, citá el artículo:</p>
+  <p class="about-cite">Cotik, V., Korablev, A., Cúneo, P. y Laciana, P. (2026).
+  QomL’aqtaqa: A Qom–Spanish Parallel Corpus for Natural Language Processing with
+  Machine Translation Evaluation. En <i>Proceedings of the Sixth Workshop on NLP for
+  Indigenous Languages of the Americas (AmericasNLP)</i>, 186–202. Association for
+  Computational Linguistics.</p>
+</div>
+"""
 
 LOADING_MESSAGE = "Cargando el modelo. La primera vez puede tardar uno o dos minutos."
 
@@ -262,8 +288,9 @@ CSS = """
     font-size: 0.92rem !important;
     line-height: 1.5 !important;
     max-width: 68ch;
-    margin: 0 0 22px !important;
+    margin: 0 0 6px !important;
 }
+#subtitle p:last-child { margin-bottom: 22px !important; }
 
 #src-lang p, #tgt-lang p {
     font-weight: 600 !important;
@@ -324,6 +351,24 @@ CSS = """
     max-width: 68ch;
     margin: 26px 0 0 !important;
 }
+#about, #about > div { padding: 0 !important; }
+#about .about {
+    margin-top: 18px; padding-top: 14px;
+    border-top: 1px solid var(--border-color-primary);
+    font-size: 0.82rem; line-height: 1.5;
+    color: var(--body-text-color-subdued);
+    max-width: 68ch;
+}
+#about .about p, #about .about span {
+    margin: 0 0 6px !important;
+    font-size: 0.82rem !important;
+    color: var(--body-text-color-subdued) !important;
+}
+#about .about-links a {
+    color: var(--link-text-color) !important; font-weight: 600;
+}
+#about .about p.about-cite { font-size: 0.78rem !important; }
+#about .about i { color: inherit !important; }
 footer { display: none !important; }
 
 /* On a phone the three columns stack: source, then the swap control on its
@@ -364,7 +409,7 @@ def swap(direction, src_text, tgt_text):
 _src0, _tgt0 = LANG_LABELS[DEFAULT_DIRECTION]
 
 with gr.Blocks(
-    title="Traductor qom - español (beta)", analytics_enabled=False
+    title="Traductor qom ⇄ español (beta)", analytics_enabled=False
 ) as demo:
     # The direction lives in a hidden textbox. A gr.State would make Gradio keep
     # a heartbeat connection open for every open tab, and on Cloud Run an open
@@ -373,10 +418,10 @@ with gr.Blocks(
 
     with gr.Column(elem_id="app-wrap"):
         gr.HTML(
-            '<h1>Traductor qom – español <span class="beta">beta</span></h1>',
+            '<h1>Traductor qom ⇄ español <span class="beta">beta</span></h1>',
             elem_id="title",
         )
-        gr.Markdown(DISCLAIMER, elem_id="subtitle")
+        gr.Markdown(f"{DIRECTIONS_NOTE}\n\n{DISCLAIMER}", elem_id="subtitle")
 
         with gr.Row(elem_id="panels"):
             with gr.Column(scale=10, min_width=200):
@@ -415,6 +460,7 @@ with gr.Blocks(
                     )
 
         gr.Markdown(WAIT_NOTE, elem_id="wait-note")
+        gr.HTML(ABOUT_HTML, elem_id="about")
 
     src.change(None, inputs=src, outputs=counter, js=COUNT_CHARS_JS)
     copy_btn.click(None, inputs=tgt, js=COPY_JS)
