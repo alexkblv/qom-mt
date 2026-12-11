@@ -24,6 +24,7 @@ re-checks the loaded weights. Both are deliberate; do not remove either without
 re-running smoke_test.py.
 """
 
+import json
 import os
 
 import gradio as gr
@@ -131,19 +132,164 @@ def _load(direction_key):
 
 
 # ---------------------------------------------------------------------------
+# Interface text
+#
+# The page can be shown in Spanish, English or Qom. The Qom interface isn't
+# translated yet, so for now it shows the Spanish text with a note saying so.
+# Language names, placeholders and pairs are keyed by the corpus column codes
+# ("qom", "es") that qomlaq.config.DIRECTIONS uses.
+# ---------------------------------------------------------------------------
+
+#: Interface language code -> its name in the switcher, written in that language.
+UI_LANGUAGES = {"es": "Español", "en": "English", "qom": "Qom"}
+DEFAULT_UI = "es"
+
+PAPER_URL = "https://aclanthology.org/2026.americasnlp-6.17/"
+CODE_URL = "https://github.com/alexkblv/qom-mt"
+
+CITATION = (
+    "Cotik, V., Korablev, A., Cúneo, P. {and_} Laciana, P. (2026). QomL’aqtaqa: A "
+    "Qom–Spanish Parallel Corpus for Natural Language Processing with Machine "
+    "Translation Evaluation. {in_} <i>Proceedings of the Sixth Workshop on NLP for "
+    "Indigenous Languages of the Americas (AmericasNLP)</i>, 186–202. Association "
+    "for Computational Linguistics."
+)
+
+UI_TEXT = {
+    "es": {
+        "html_lang": "es",
+        "title": "Traductor qom ⇄ español",
+        "langs": {"qom": "Qom", "es": "Español"},
+        "placeholders": {
+            "qom": "Escribí un texto en qom",
+            "es": "Escribí un texto en español",
+        },
+        "result_placeholder": "La traducción aparece acá",
+        "directions_note": (
+            "Traduce en las dos direcciones: de qom a español y de español a qom. "
+            "Para cambiar de dirección, usá el botón ⇄."
+        ),
+        "disclaimer": (
+            "Esta traducción es automática y experimental. Puede contener errores y "
+            "no debe considerarse una traducción de referencia."
+        ),
+        "translate": "Traducir",
+        "copy": "Copiar",
+        "copied": "Copiado",
+        "chars": ["carácter", "caracteres"],
+        # Cloud Run stops the server when nobody uses it, so a visit can start
+        # with no model in memory, and each direction has its own model to
+        # download and load.
+        "wait_note": (
+            "El servidor se apaga automáticamente cuando no está en uso, por lo que "
+            "la primera traducción puede demorar entre uno y dos minutos. Esto también "
+            "puede ocurrir la primera vez que se cambia la dirección de traducción. "
+            "Una vez iniciado el servicio, las traducciones siguientes demoran solo "
+            "unos segundos."
+        ),
+        "loading": "Cargando el modelo. La primera vez puede tardar uno o dos minutos.",
+        "truncated": (
+            "El texto tiene {n} tokens y se recortó a {limit}. "
+            "Solo se tradujo la primera parte."
+        ),
+        "paper": "Artículo",
+        "code": "Código del traductor",
+        "data": "Datos: se van a publicar en Zenodo",
+        "cite_intro": "Si usás el traductor en un trabajo académico, citá el artículo:",
+        "citation": CITATION.format(and_="y", in_="En"),
+    },
+    "en": {
+        "html_lang": "en",
+        "title": "Qom ⇄ Spanish translator",
+        "langs": {"qom": "Qom", "es": "Spanish"},
+        "placeholders": {
+            "qom": "Type a text in Qom",
+            "es": "Type a text in Spanish",
+        },
+        "result_placeholder": "The translation appears here",
+        "directions_note": (
+            "It translates both ways: from Qom to Spanish and from Spanish to Qom. "
+            "To switch direction, use the ⇄ button."
+        ),
+        "disclaimer": (
+            "This translation is automatic and experimental. It may contain errors "
+            "and should not be taken as a reference translation."
+        ),
+        "translate": "Translate",
+        "copy": "Copy",
+        "copied": "Copied",
+        "chars": ["character", "characters"],
+        "wait_note": (
+            "The server shuts down on its own when nobody is using it, so the first "
+            "translation can take one to two minutes. This can also happen the first "
+            "time you switch the translation direction. Once the service is running, "
+            "later translations take only a few seconds."
+        ),
+        "loading": "Loading the model. The first time can take one to two minutes.",
+        "truncated": (
+            "The text has {n} tokens and was cut to {limit}. "
+            "Only the first part was translated."
+        ),
+        "paper": "Paper",
+        "code": "Translator code",
+        "data": "Data: to be published on Zenodo",
+        "cite_intro": "If you use the translator in academic work, please cite the paper:",
+        "citation": CITATION.format(and_="&", in_="In"),
+    },
+}
+
+#: Until the Qom interface is translated, it is the Spanish one plus this note.
+UI_TEXT["qom"] = UI_TEXT["es"]
+QOM_UI_NOTE = (
+    "La interfaz todavía no está traducida al qom, así que por ahora se muestra "
+    "en español."
+)
+
+
+def _pair(direction_key):
+    """The source and target column codes of a direction, e.g. ("qom", "es")."""
+    language = LANGUAGES[DIRECTIONS[direction_key]]
+    return language.src_col, language.tgt_col
+
+
+def title_html(t):
+    return f'<h1>{t["title"]} <span class="beta">beta</span></h1>'
+
+
+def subtitle_md(t):
+    return f"{t['directions_note']}\n\n{t['disclaimer']}"
+
+
+def about_html(t):
+    """Links open in a new tab, so the translation in progress stays on the page."""
+    return f"""
+<div class="about">
+  <p class="about-links">
+    <a href="{PAPER_URL}" target="_blank" rel="noopener">{t["paper"]}</a> ·
+    <a href="{CODE_URL}" target="_blank" rel="noopener">{t["code"]}</a> ·
+    <span>{t["data"]}</span>
+  </p>
+  <p>{t["cite_intro"]}</p>
+  <p class="about-cite">{t["citation"]}</p>
+</div>
+"""
+
+
+# ---------------------------------------------------------------------------
 # Translation
 # ---------------------------------------------------------------------------
 
 
-def translate(text, direction_key):
-    """Translate one string."""
+def translate(text, direction_key, ui=DEFAULT_UI):
+    """Translate one string. ``ui`` picks the language of the notices."""
     normalized = normalize_text(text or "")
     if not normalized:
         return ""
 
+    t = UI_TEXT[ui]
     language = LANGUAGES[DIRECTIONS[direction_key]]
     if _cache["key"] != direction_key:
-        gr.Info(LOADING_MESSAGE)
+        gr.Info(t["loading"])
     tok, model = _load(direction_key)
     loaded = LoadedModel(model=model, tokenizer=tok, device=str(model.device))
 
@@ -156,10 +302,7 @@ def translate(text, direction_key):
 
     limit = GENERATION.max_source_length
     if n_tokens > limit:
-        gr.Warning(
-            f"El texto tiene {n_tokens} tokens y se recortó a {limit}. "
-            "Solo se tradujo la primera parte."
-        )
+        gr.Warning(t["truncated"].format(n=n_tokens, limit=limit))
 
     return translation
 
@@ -178,71 +321,49 @@ def translate(text, direction_key):
 # stretched flex children, so ids are the only stable hook here.
 # ---------------------------------------------------------------------------
 
-LANG_LABELS = {
-    "Qom -> Español": ("Qom", "Español"),
-    "Español -> Qom": ("Español", "Qom"),
-}
-
-PLACEHOLDERS = {
-    "Qom": "Escribí un texto en qom",
-    "Español": "Escribí un texto en español",
-}
-
-RESULT_PLACEHOLDER = "La traducción aparece acá"
-
-DIRECTIONS_NOTE = (
-    "Traduce en las dos direcciones: de qom a español y de español a qom. "
-    "Para cambiar de dirección, usá el botón ⇄."
+#: What the browser-side scripts need from UI_TEXT, per interface language.
+_JS_TEXT = json.dumps(
+    {
+        code: {
+            "chars": t["chars"],
+            "copy": t["copy"],
+            "copied": t["copied"],
+            "title": f"{t['title']} (beta)",
+            "lang": t["html_lang"],
+        }
+        for code, t in UI_TEXT.items()
+    },
+    ensure_ascii=False,
 )
 
-DISCLAIMER = (
-    "Esta traducción es automática y experimental. Puede contener errores y no "
-    "debe considerarse una traducción de referencia."
-)
 
-#: Cloud Run stops the server when nobody uses it, so a visit can start with no
-#: model in memory, and each direction has its own model to download and load.
-WAIT_NOTE = (
-    "El servidor se apaga automáticamente cuando no está en uso, por lo que la "
-    "primera traducción puede demorar entre uno y dos minutos. Esto también puede "
-    "ocurrir la primera vez que se cambia la dirección de traducción. Una vez "
-    "iniciado el servicio, las traducciones siguientes demoran solo unos segundos."
-)
+def _js(body):
+    return body.replace("__TEXT__", _JS_TEXT)
 
-PAPER_URL = "https://aclanthology.org/2026.americasnlp-6.17/"
-CODE_URL = "https://github.com/alexkblv/qom-mt"
-
-#: Links open in a new tab, so the translation in progress stays on the page.
-ABOUT_HTML = f"""
-<div class="about">
-  <p class="about-links">
-    <a href="{PAPER_URL}" target="_blank" rel="noopener">Artículo</a> ·
-    <a href="{CODE_URL}" target="_blank" rel="noopener">Código del traductor</a> ·
-    <span>Datos: se van a publicar en Zenodo</span>
-  </p>
-  <p>Si usás el traductor en un trabajo académico, citá el artículo:</p>
-  <p class="about-cite">Cotik, V., Korablev, A., Cúneo, P. y Laciana, P. (2026).
-  QomL’aqtaqa: A Qom–Spanish Parallel Corpus for Natural Language Processing with
-  Machine Translation Evaluation. En <i>Proceedings of the Sixth Workshop on NLP for
-  Indigenous Languages of the Americas (AmericasNLP)</i>, 186–202. Association for
-  Computational Linguistics.</p>
-</div>
-"""
-
-LOADING_MESSAGE = "Cargando el modelo. La primera vez puede tardar uno o dos minutos."
 
 #: Runs in the browser, so typing doesn't send the server a request per keystroke.
-COUNT_CHARS_JS = "(text) => `${[...(text ?? '')].length} caracteres`"
+COUNT_CHARS_JS = _js("""(text, ui) => {
+  const [one, many] = __TEXT__[ui].chars;
+  const n = [...(text ?? '')].length;
+  return `${n} ${n === 1 ? one : many}`;
+}""")
 
 #: Runs in the browser. The Textbox copy button doesn't render with
 #: container=False, so the result gets its own.
-COPY_JS = """(text) => {
+COPY_JS = _js("""(text, ui) => {
   if (!text) return;
   navigator.clipboard.writeText(text);
   const b = document.querySelector("#copy-btn");
-  b.textContent = "Copiado";
-  setTimeout(() => { b.textContent = "Copiar"; }, 1500);
-}"""
+  b.textContent = __TEXT__[ui].copied;
+  setTimeout(() => { b.textContent = __TEXT__[ui].copy; }, 1500);
+}""")
+
+#: Runs in the browser: the tab title and the page's lang attribute, which
+#: screen readers and the browser's own translate offer go by.
+DOCUMENT_JS = _js("""(ui) => {
+  document.title = __TEXT__[ui].title;
+  document.documentElement.lang = __TEXT__[ui].lang;
+}""")
 
 #: Ctrl+Enter (Cmd+Enter on a Mac) in the source panel translates.
 SHORTCUT_JS = """
@@ -283,6 +404,69 @@ CSS = """
     border-radius: 999px;
     padding: 2px 9px;
 }
+#header {
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 8px 16px !important;
+}
+#header > #title { flex: 1 1 320px; width: auto !important; min-width: 0; }
+
+/* The interface switcher: a small segmented control. The radio inputs stay in
+   the page, invisible but focusable, so the keyboard still reaches them. */
+#ui-lang {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin-top: 6px;
+    border: none !important;
+    background: transparent !important;
+    overflow: visible !important;
+}
+#ui-lang .wrap {
+    display: inline-flex; flex-wrap: nowrap; gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--border-color-primary);
+    border-radius: 999px;
+    background: var(--background-fill-secondary);
+}
+#ui-lang label {
+    position: relative;
+    margin: 0 !important;
+    padding: 4px 12px !important;
+    border: none !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: 0.82rem !important;
+    color: var(--body-text-color-subdued) !important;
+    cursor: pointer;
+}
+#ui-lang label span { margin: 0 !important; }
+#ui-lang label.selected {
+    background: var(--background-fill-primary) !important;
+    color: var(--body-text-color) !important;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.12) !important;
+}
+#ui-lang input {
+    position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none;
+}
+#ui-lang label:has(input:focus-visible) {
+    outline: 2px solid var(--primary-400); outline-offset: 1px;
+}
+
+#ui-note p {
+    font-size: 0.88rem !important;
+    line-height: 1.5 !important;
+    color: var(--body-text-color) !important;
+    max-width: 68ch;
+    margin: 0 0 10px !important;
+    padding-left: 10px;
+    border-left: 3px solid var(--primary-500);
+}
+
 #subtitle p {
     color: var(--body-text-color-subdued) !important;
     font-size: 0.92rem !important;
@@ -375,6 +559,7 @@ footer { display: none !important; }
    own line turned to point up and down, then the result. */
 @media (max-width: 720px) {
     #title h1 { font-size: 1.35rem !important; }
+    #ui-lang { margin: 0 0 12px; }
     #swap-col { min-width: 100% !important; margin: 4px 0 -6px; }
     #swap-btn { transform: rotate(90deg); }
     #src-box, #tgt-box { min-height: 150px; }
@@ -387,93 +572,139 @@ def _other(direction):
     return "Español -> Qom" if direction == "Qom -> Español" else "Qom -> Español"
 
 
-def swap(direction, src_text, tgt_text):
+def swap(direction, src_text, tgt_text, ui=DEFAULT_UI):
     """Flip the pair and swap the two texts, the way a translator UI is expected
     to behave. With no translation yet, the typed text stays where it is, so a
     swap never deletes what someone wrote."""
+    t = UI_TEXT[ui]
     new_dir = _other(direction)
-    src_lbl, tgt_lbl = LANG_LABELS[new_dir]
+    src_code, tgt_code = _pair(new_dir)
     if tgt_text:
         new_src, new_tgt = tgt_text, src_text or ""
     else:
         new_src, new_tgt = src_text or "", ""
     return (
         new_dir,
-        src_lbl,
-        tgt_lbl,
-        gr.update(value=new_src, placeholder=PLACEHOLDERS[src_lbl]),
+        t["langs"][src_code],
+        t["langs"][tgt_code],
+        gr.update(value=new_src, placeholder=t["placeholders"][src_code]),
         new_tgt,
     )
 
 
-_src0, _tgt0 = LANG_LABELS[DEFAULT_DIRECTION]
+def set_ui_language(ui, direction):
+    """Rewrite every server-rendered text in the chosen interface language."""
+    t = UI_TEXT[ui]
+    src_code, tgt_code = _pair(direction)
+    return (
+        title_html(t),
+        gr.update(visible=ui == "qom"),
+        subtitle_md(t),
+        t["langs"][src_code],
+        t["langs"][tgt_code],
+        gr.update(placeholder=t["placeholders"][src_code]),
+        gr.update(placeholder=t["result_placeholder"]),
+        gr.update(value=t["translate"]),
+        gr.update(value=t["copy"]),
+        t["wait_note"],
+        about_html(t),
+    )
 
-with gr.Blocks(
-    title="Traductor qom ⇄ español (beta)", analytics_enabled=False
-) as demo:
+
+_t0 = UI_TEXT[DEFAULT_UI]
+_src0, _tgt0 = _pair(DEFAULT_DIRECTION)
+
+with gr.Blocks(title=f"{_t0['title']} (beta)", analytics_enabled=False) as demo:
     # The direction lives in a hidden textbox. A gr.State would make Gradio keep
     # a heartbeat connection open for every open tab, and on Cloud Run an open
-    # connection keeps the instance running and billed.
+    # connection keeps the instance running and billed. The interface language
+    # lives in its own switcher for the same reason.
     direction = gr.Textbox(DEFAULT_DIRECTION, visible=False)
 
     with gr.Column(elem_id="app-wrap"):
-        gr.HTML(
-            '<h1>Traductor qom ⇄ español <span class="beta">beta</span></h1>',
-            elem_id="title",
-        )
-        gr.Markdown(f"{DIRECTIONS_NOTE}\n\n{DISCLAIMER}", elem_id="subtitle")
+        with gr.Row(elem_id="header"):
+            title = gr.HTML(title_html(_t0), elem_id="title")
+            ui_lang = gr.Radio(
+                [(name, code) for code, name in UI_LANGUAGES.items()],
+                value=DEFAULT_UI,
+                label="Idioma · Language",
+                show_label=False,
+                container=False,
+                scale=0,
+                min_width=0,
+                elem_id="ui-lang",
+            )
+        ui_note = gr.Markdown(QOM_UI_NOTE, visible=False, elem_id="ui-note")
+        subtitle = gr.Markdown(subtitle_md(_t0), elem_id="subtitle")
 
         with gr.Row(elem_id="panels"):
             with gr.Column(scale=10, min_width=200):
-                src_label = gr.Markdown(_src0, elem_id="src-lang")
+                src_label = gr.Markdown(_t0["langs"][_src0], elem_id="src-lang")
                 src = gr.Textbox(
                     lines=8,
                     max_lines=8,
                     show_label=False,
                     container=False,
-                    placeholder=PLACEHOLDERS[_src0],
+                    placeholder=_t0["placeholders"][_src0],
                     elem_id="src-box",
                 )
                 with gr.Row(elem_id="src-actions"):
-                    counter = gr.Markdown("0 caracteres", elem_id="counter")
+                    counter = gr.Markdown(f"0 {_t0['chars'][1]}", elem_id="counter")
                     btn = gr.Button(
-                        "Traducir", variant="primary", elem_id="go-btn",
+                        _t0["translate"], variant="primary", elem_id="go-btn",
                         scale=0, min_width=140,
                     )
             with gr.Column(scale=1, min_width=64, elem_id="swap-col"):
                 swap_btn = gr.Button("⇄", elem_id="swap-btn", variant="secondary")
             with gr.Column(scale=10, min_width=200):
-                tgt_label = gr.Markdown(_tgt0, elem_id="tgt-lang")
+                tgt_label = gr.Markdown(_t0["langs"][_tgt0], elem_id="tgt-lang")
                 tgt = gr.Textbox(
                     lines=8,
                     max_lines=8,
                     show_label=False,
                     container=False,
                     interactive=False,
-                    placeholder=RESULT_PLACEHOLDER,
+                    placeholder=_t0["result_placeholder"],
                     elem_id="tgt-box",
                 )
                 with gr.Row(elem_id="tgt-actions"):
                     copy_btn = gr.Button(
-                        "Copiar", variant="secondary",
+                        _t0["copy"], variant="secondary",
                         elem_id="copy-btn", scale=0, min_width=96,
                     )
 
-        gr.Markdown(WAIT_NOTE, elem_id="wait-note")
-        gr.HTML(ABOUT_HTML, elem_id="about")
+        wait_note = gr.Markdown(_t0["wait_note"], elem_id="wait-note")
+        about = gr.HTML(about_html(_t0), elem_id="about")
 
-    src.change(None, inputs=src, outputs=counter, js=COUNT_CHARS_JS)
-    copy_btn.click(None, inputs=tgt, js=COPY_JS)
+    src.change(None, inputs=[src, ui_lang], outputs=counter, js=COUNT_CHARS_JS)
+    copy_btn.click(None, inputs=[tgt, ui_lang], js=COPY_JS)
     swap_btn.click(
         swap,
-        inputs=[direction, src, tgt],
+        inputs=[direction, src, tgt, ui_lang],
         outputs=[direction, src_label, tgt_label, src, tgt],
     )
     btn.click(
         translate,
-        inputs=[src, direction],
+        inputs=[src, direction, ui_lang],
         outputs=[tgt],
         concurrency_limit=1,
+    )
+
+    # Gradio's page template says lang="en"; this runs in the browser only, so
+    # it costs no request. Switching language never waits behind a
+    # translation, and it changes only text, so it shows no progress overlay.
+    demo.load(None, inputs=ui_lang, js=DOCUMENT_JS)
+    ui_lang.change(None, inputs=ui_lang, js=DOCUMENT_JS)
+    ui_lang.change(None, inputs=[src, ui_lang], outputs=counter, js=COUNT_CHARS_JS)
+    ui_lang.change(
+        set_ui_language,
+        inputs=[ui_lang, direction],
+        outputs=[
+            title, ui_note, subtitle, src_label, tgt_label, src, tgt,
+            btn, copy_btn, wait_note, about,
+        ],
+        concurrency_limit=None,
+        show_progress="hidden",
     )
 
 demo.queue(max_size=20, default_concurrency_limit=1)
