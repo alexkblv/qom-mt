@@ -155,6 +155,12 @@ The settings in `cloudrun.sh` and the `Dockerfile`:
   visitor's first request until the app is listening, so loading at startup would leave
   them on a blank page. This way, bots and Cloud Run's startup check on each deploy don't
   set off a 2.8 GB download either.
+- **The startup check loads the page.** Cloud Run's default check only waits for the
+  port to open, and then throttles the CPU when no request is open. Gradio checks its
+  own page right after it starts listening and gives up after 3 seconds, so on a
+  throttled CPU the server that a deploy starts would exit. Waiting for the page keeps
+  the server in startup, with full CPU, until that check is done. The check allows 4
+  minutes.
 
 Free tier, checked September 26, 2026: 180,000 vCPU-seconds, 360,000 GiB-seconds and 2
 million requests a month. At 16 GiB, memory runs out first, after about 6 hours of

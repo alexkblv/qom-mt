@@ -173,12 +173,16 @@ deploy() {
   # README.md, step 4, explains each setting. In short: the server stops when
   # idle, at most one runs, it's billed only while a request is open, and
   # 16 GiB (which needs 4 vCPU) holds one float32 model plus both downloads.
+  # The startup check loads the page rather than just opening the port: CPU is
+  # throttled once the check passes, and Gradio's own check on itself right
+  # after it starts listening gives up after 3 seconds.
   gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" \
     --source "$STAGED" \
     --service-account "$ACCOUNT@$PROJECT.iam.gserviceaccount.com" \
     --set-secrets "HF_TOKEN=$SECRET:latest" \
     --execution-environment gen2 --cpu 4 --memory 16Gi \
     --cpu-throttling --cpu-boost \
+    --startup-probe httpGet.path=/,timeoutSeconds=10,periodSeconds=10,failureThreshold=24 \
     --min-instances 0 --max-instances 1 \
     --timeout 10m \
     --labels "commit=$commit" \
