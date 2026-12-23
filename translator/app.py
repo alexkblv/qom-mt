@@ -134,9 +134,8 @@ def _load(direction_key):
 # ---------------------------------------------------------------------------
 # Interface text
 #
-# The page can be shown in Spanish, English or Qom. The Qom interface isn't
-# translated yet, so for now it shows the Spanish text with a note saying so.
-# Language names, placeholders and pairs are keyed by the corpus column codes
+# The page can be shown in Spanish, English or Qom. The Qom text is by the
+# project's Qom language expert. Language names, placeholders and pairs are keyed by the corpus column codes
 # ("qom", "es") that qomlaq.config.DIRECTIONS uses.
 # ---------------------------------------------------------------------------
 
@@ -236,14 +235,47 @@ UI_TEXT = {
         "cite_intro": "If you use the translator in academic work, please cite the paper:",
         "citation": CITATION.format(and_="&", in_="In"),
     },
+    "qom": {
+        "html_lang": "tob",
+        "title": "Nsoguiñi qom ⇄ doqshe",
+        "langs": {"qom": "Qom l’aqtaqa", "es": "Doqshe l’aqtaqa"},
+        "placeholders": {
+            "qom": "Idiñi ca ad’aqtac qom",
+            "es": "Idiñi ca ad’aqtac doqshe",
+        },
+        "result_placeholder": "Da nsoguiñi qaila’a na’a",
+        "directions_note": (
+            "Qansoguiñi qom taỹa doqshe qataq doqshe taỹa qom. "
+            "’Aua’uota’a añi negaxashite ⇄ da qanadalaxat da taỹa’gue."
+        ),
+        "disclaimer": (
+            "Ana nsoguiñi mashe lhuottagui qataq qai’igueetac. Ishet da depe’enaxan."
+        ),
+        "translate": "Qansoguiñi",
+        "copy": "Qai’enaxat",
+        "copied": "Mashe qai’enaqchiichigui",
+        "chars": ["nedec", "nedecpi"],
+        "wait_note": (
+            "Ñi nsoguiñi ’om da sa qaiuen. Ỹoqo’oye aso hua’añi qansoguiñi ishet da "
+            "cad’ac saqaỹaloq da ỹi’oq. Ena taq’en ishet da ’aula’a da ’anadalaxat so "
+            "hua’auñi datateega so qansoguiñi. Qomele, da qansoguiñi nache pasa’a da "
+            "da maiche d’aqtaxan."
+        ),
+        "loading": "Qaỹaqtaxaatai’ so nsoguiñi. Da hua’auñi nache cad’ac da qaỹaloqta.",
+        "truncated": (
+            "Ca nedec da logodaic ({n} n’aqtaqa) chochi qaichiiguet. "
+            "Qansoguiñi ndotic aso hua’auñi."
+        ),
+        "paper": "N’onataxanaqte da qaitaxaỹaxan",
+        "code": "Da lataxac da qai’ot so nsoguiñi",
+        "data": "Enapi enauac maiche ca nmitaique qataq iuen Zenodo nache hueta’a.",
+        "cite_intro": (
+            "Da ’aueetac ne’ena nsoguiñi ca n’onatac qaỹoqotchimec paxaguenaxac, "
+            "’auchoxot ne’ena n’onatac:"
+        ),
+        "citation": CITATION.format(and_="y", in_="En"),
+    },
 }
-
-#: Until the Qom interface is translated, it is the Spanish one plus this note.
-UI_TEXT["qom"] = UI_TEXT["es"]
-QOM_UI_NOTE = (
-    "La interfaz todavía no está traducida al qom, así que por ahora se muestra "
-    "en español."
-)
 
 
 def _pair(direction_key):
@@ -457,16 +489,6 @@ CSS = """
     outline: 2px solid var(--primary-400); outline-offset: 1px;
 }
 
-#ui-note p {
-    font-size: 0.88rem !important;
-    line-height: 1.5 !important;
-    color: var(--body-text-color) !important;
-    max-width: 68ch;
-    margin: 0 0 10px !important;
-    padding-left: 10px;
-    border-left: 3px solid var(--primary-500);
-}
-
 #subtitle p {
     color: var(--body-text-color-subdued) !important;
     font-size: 0.92rem !important;
@@ -526,7 +548,7 @@ CSS = """
     margin: 0 0 0 6px !important;
 }
 #tgt-actions { justify-content: flex-end !important; margin-top: 10px; }
-#copy-btn { flex-grow: 0 !important; min-width: 96px !important; }
+#copy-btn { flex: 0 0 auto !important; min-width: 96px !important; white-space: nowrap; }
 #go-btn { min-width: 140px !important; flex-grow: 0 !important; margin-left: auto; }
 
 #wait-note p {
@@ -598,7 +620,6 @@ def set_ui_language(ui, direction):
     src_code, tgt_code = _pair(direction)
     return (
         title_html(t),
-        gr.update(visible=ui == "qom"),
         subtitle_md(t),
         t["langs"][src_code],
         t["langs"][tgt_code],
@@ -634,7 +655,6 @@ with gr.Blocks(title=f"{_t0['title']} (beta)", analytics_enabled=False) as demo:
                 min_width=0,
                 elem_id="ui-lang",
             )
-        ui_note = gr.Markdown(QOM_UI_NOTE, visible=False, elem_id="ui-note")
         subtitle = gr.Markdown(subtitle_md(_t0), elem_id="subtitle")
 
         with gr.Row(elem_id="panels"):
@@ -700,7 +720,7 @@ with gr.Blocks(title=f"{_t0['title']} (beta)", analytics_enabled=False) as demo:
         set_ui_language,
         inputs=[ui_lang, direction],
         outputs=[
-            title, ui_note, subtitle, src_label, tgt_label, src, tgt,
+            title, subtitle, src_label, tgt_label, src, tgt,
             btn, copy_btn, wait_note, about,
         ],
         concurrency_limit=None,
